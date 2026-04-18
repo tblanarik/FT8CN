@@ -121,6 +121,7 @@ public class MainViewModel extends ViewModel {
     public DatabaseOpr databaseOpr;//配置信息，和相关数据的数据库
 
 
+    public MutableLiveData<String> mutableFocusedCallsign = new MutableLiveData<>("");//QSO tab focused callsign
     public MutableLiveData<Integer> mutable_Decoded_Counter = new MutableLiveData<>();//解码的总条数
     public int currentDecodeCount = 0;//本次解码的条数
     public MutableLiveData<ArrayList<Ft8Message>> mutableFt8MessageList = new MutableLiveData<>();//消息列表

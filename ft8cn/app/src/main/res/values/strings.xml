@@ -5,6 +5,11 @@
     <string name="nav_menu_title_my_calling">Transmitting</string>
     <string name="nav_menu_title_history">QSO Logs</string>
     <string name="nav_menu_title_config">Settings</string>
+    <string name="nav_menu_title_qso">QSO</string>
+    <string name="no_qso_focused">Tap a callsign in Decode to track an exchange</string>
+    <string name="qso_with">QSO: %s</string>
+    <string name="active_frequencies">Active Frequencies</string>
+    <string name="freq_activity_pattern">%d Hz · %d</string>
     <string name="map_name" translatable="false">nightUSGS4Layer.sqlite</string>
 
 
