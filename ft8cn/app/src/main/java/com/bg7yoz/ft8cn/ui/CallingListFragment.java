@@ -6,6 +6,7 @@ package com.bg7yoz.ft8cn.ui;
  */
 
 import android.annotation.SuppressLint;
+import android.app.AlertDialog;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -48,6 +49,8 @@ public class CallingListFragment extends Fragment {
     private RecyclerView callListRecyclerView;
     private CallingListAdapter callingListAdapter;
     private MainViewModel mainViewModel;
+    private final ArrayList<Ft8Message> filteredMessages = new ArrayList<>();
+    private boolean filterActive = false;
 
 
     @SuppressLint("NotifyDataSetChanged")
@@ -59,8 +62,9 @@ public class CallingListFragment extends Fragment {
         binding = FragmentCallingListBinding.inflate(inflater, container, false);
         callListRecyclerView = binding.callingListRecyclerView;
 
+        applyFilter();
         callingListAdapter = new CallingListAdapter(this.getContext(), mainViewModel
-                , mainViewModel.ft8Messages, CallingListAdapter.ShowMode.CALLING_LIST);
+                , filteredMessages, CallingListAdapter.ShowMode.CALLING_LIST);
         callListRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         callListRecyclerView.setAdapter(callingListAdapter);
         callingListAdapter.notifyDataSetChanged();
@@ -94,8 +98,18 @@ public class CallingListFragment extends Fragment {
             @Override
             public void onClick(View view) {
                 mainViewModel.clearFt8MessageList();
+                filteredMessages.clear();
                 callingListAdapter.notifyDataSetChanged();
                 mainViewModel.mutable_Decoded_Counter.setValue(0);
+            }
+        });
+
+        binding.filterCqButton.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            filterActive = isChecked;
+            applyFilter();
+            callingListAdapter.notifyDataSetChanged();
+            if (callListRecyclerView.computeVerticalScrollRange() > 0) {
+                callListRecyclerView.scrollToPosition(callingListAdapter.getItemCount() - 1);
             }
         });
         //观察解码数量
@@ -114,6 +128,7 @@ public class CallingListFragment extends Fragment {
         mainViewModel.mutableFt8MessageList.observe(getViewLifecycleOwner(), new Observer<ArrayList<Ft8Message>>() {
             @Override
             public void onChanged(ArrayList<Ft8Message> messages) {
+                applyFilter();
                 callingListAdapter.notifyDataSetChanged();
                 //当列表下部稍微多出一些，自动上移
                 if (callListRecyclerView.computeVerticalScrollRange()
@@ -230,10 +245,10 @@ public class CallingListFragment extends Fragment {
                     if (message != null) {
                         //呼叫的目标不能是自己
                         if (!message.getCallsignFrom().equals("<...>")
-                                //&& !message.getCallsignFrom().equals(GeneralVariables.myCallsign)
                                 && !GeneralVariables.checkIsMyCallsign(message.getCallsignFrom())
                                 && !(message.i3 == 0 && (message.n3 == 0 || message.n3 == 5))) {//遥测和自由文本不能呼叫
-                            doCallNow(message);
+                            callingListAdapter.notifyItemChanged(viewHolder.getAdapterPosition());
+                            showReplyPicker(message);
                         } else {
                             callingListAdapter.notifyItemChanged(viewHolder.getAdapterPosition());
                         }
@@ -302,6 +317,38 @@ public class CallingListFragment extends Fragment {
 
             }
         }).attachToRecyclerView(binding.callingListRecyclerView);
+    }
+
+    private void showReplyPicker(Ft8Message message) {
+        String them = message.getCallsignFrom();
+        String me = GeneralVariables.myCallsign;
+        String grid = GeneralVariables.getMyMaidenhead4Grid();
+        String snr = message.getFromCallTransmitCallsign().getSnr();
+
+        String[] steps = {
+            them + " " + me + " " + grid,
+            them + " " + me + " " + snr,
+            them + " " + me + " R" + snr,
+            them + " " + me + " RR73",
+            them + " " + me + " 73",
+        };
+
+        new AlertDialog.Builder(requireContext())
+            .setTitle("Reply to " + them)
+            .setItems(steps, (dialog, which) -> {
+                int step = which + 1;
+                mainViewModel.addFollowCallsign(them);
+                if (!mainViewModel.ft8TransmitSignal.isActivated()) {
+                    mainViewModel.ft8TransmitSignal.setActivated(true);
+                    GeneralVariables.transmitMessages.add(message);
+                }
+                mainViewModel.ft8TransmitSignal.setTransmit(
+                        message.getFromCallTransmitCallsign(), step, message.extraInfo);
+                mainViewModel.ft8TransmitSignal.transmitNow();
+                GeneralVariables.resetLaunchSupervision();
+                navigateToMyCallFragment();
+            })
+            .show();
     }
 
     /**
@@ -435,6 +482,18 @@ public class CallingListFragment extends Fragment {
         Bundle bundle = new Bundle();
         bundle.putString(QRZ_Fragment.CALLSIGN_PARAM, callsign);
         navHostFragment.getNavController().navigate(R.id.QRZ_Fragment, bundle);
+    }
+
+    private void applyFilter() {
+        filteredMessages.clear();
+        for (Ft8Message msg : mainViewModel.ft8Messages) {
+            if (!filterActive
+                    || msg.checkIsCQ()
+                    || GeneralVariables.checkIsMyCallsign(msg.callsignFrom)
+                    || GeneralVariables.checkIsMyCallsign(msg.callsignTo)) {
+                filteredMessages.add(msg);
+            }
+        }
     }
 
     @Override

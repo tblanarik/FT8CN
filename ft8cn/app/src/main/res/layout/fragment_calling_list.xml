@@ -122,6 +122,32 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/constraintLayout" />
 
+        <LinearLayout
+            android:id="@+id/filter_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:background="@color/purple_500"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/calling_list_tools_bar">
+
+            <ToggleButton
+                android:id="@+id/filter_cq_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_margin="2dp"
+                android:padding="4dp"
+                android:textOff="Filter: Off"
+                android:textOn="Filter: CQ + My Call"
+                android:textSize="11sp"
+                tools:ignore="TouchTargetSizeCheck" />
+
+        </LinearLayout>
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/constraintLayout"
             android:layout_width="match_parent"
@@ -131,7 +157,7 @@
             android:background="@drawable/calling_list_cell_style"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/calling_list_tools_bar">
+            app:layout_constraintTop_toBottomOf="@+id/filter_bar">
 
             <TextView
                 android:id="@+id/decoder_counter_textView"
